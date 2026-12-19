@@ -8,6 +8,8 @@ namespace LinkedinCommentBot.Pipes;
 public class EtapaPublicarComentario : IEtapaPipeline
 {
     private const int MaximoTabsAteBotaoEnviar = 10;
+    private const int PausaMinimaComentarioMilissegundos = 20_000;
+    private const int PausaMaximaComentarioMilissegundos = 35_000;
     private const string PadraoTextoBotaoEnviar = @"^\s*(comentar|comment|publicar|post)\s*$";
 
     private static readonly EstrategiaLocalizacao[] ListaEstrategiasBotaoAbrirComentario =
@@ -42,10 +44,8 @@ public class EtapaPublicarComentario : IEtapaPipeline
                 continue;
             }
 
-            if (quantidadeComentados > 0)
-            {
-                await PausaHumana.AguardarAsync();
-            }
+            // Tempo de "ler e escrever" antes de cada comentário, para o ritmo não parecer robótico.
+            await PausaHumana.AguardarAsync(PausaMinimaComentarioMilissegundos, PausaMaximaComentarioMilissegundos);
 
             if (TentarComentar(contexto, registroPosts, post.TextoPost, post.ComentarioGerado))
             {
@@ -94,7 +94,7 @@ public class EtapaPublicarComentario : IEtapaPipeline
         // Limpa antes de digitar para uma nova tentativa não duplicar o texto.
         editorComentario.SendKeys(Keys.Control + "a");
         editorComentario.SendKeys(Keys.Delete);
-        editorComentario.SendKeys(comentario);
+        PausaHumana.Digitar(editorComentario, comentario);
         contexto.Logger.Information("Comentário digitado");
     }
 
