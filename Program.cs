@@ -19,6 +19,7 @@ try
         .SetBasePath(AppContext.BaseDirectory)
         .AddJsonFile("appsettings.json", optional: true)
         .AddJsonFile("appsettings.Development.json", optional: true)
+        .AddUserSecrets<Program>(optional: true)
         .AddEnvironmentVariables()
         .Build();
 
