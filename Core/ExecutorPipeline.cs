@@ -34,7 +34,7 @@ public class ExecutorPipeline(IEnumerable<IEtapaPipeline> listaEtapas)
         {
             logger.Error(excecao, "[{Etapa}] Falhou após {DuracaoMs} ms. URL atual: {UrlAtual}",
                 etapa.Nome, cronometroEtapa.ElapsedMilliseconds, ObterUrlAtual(contexto.Navegador));
-            SalvarScreenshotDiagnostico(etapa.Nome, contexto);
+            ScreenshotDiagnostico.Salvar(contexto.Navegador, logger, etapa.Nome);
             throw;
         }
     }
@@ -48,28 +48,6 @@ public class ExecutorPipeline(IEnumerable<IEtapaPipeline> listaEtapas)
         catch (WebDriverException)
         {
             return "(indisponível)";
-        }
-    }
-
-    private static void SalvarScreenshotDiagnostico(string nomeEtapa, ContextoPipeline contexto)
-    {
-        if (contexto.Navegador is not ITakesScreenshot navegadorComScreenshot)
-        {
-            return;
-        }
-
-        try
-        {
-            Directory.CreateDirectory(ConfiguracaoLog.CaminhoPastaLogs);
-            var caminhoArquivo = Path.Combine(
-                ConfiguracaoLog.CaminhoPastaLogs,
-                $"erro-{nomeEtapa}-{DateTime.Now:yyyyMMdd-HHmmss}.png");
-            navegadorComScreenshot.GetScreenshot().SaveAsFile(caminhoArquivo);
-            contexto.Logger.Information("Screenshot de diagnóstico salvo em {CaminhoArquivo}", caminhoArquivo);
-        }
-        catch (Exception excecao) when (excecao is WebDriverException or IOException)
-        {
-            contexto.Logger.Warning(excecao, "Não foi possível salvar o screenshot de diagnóstico");
         }
     }
 }

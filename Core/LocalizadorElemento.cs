@@ -10,8 +10,9 @@ public class LocalizadorElemento(IWebDriver navegador, ILogger logger, TimeSpan 
 
     private sealed record ResultadoBusca(IReadOnlyList<IWebElement> ListaElementos, EstrategiaLocalizacao Estrategia);
 
-    public IWebElement Localizar(string nomeElemento, IReadOnlyList<EstrategiaLocalizacao> listaEstrategias) =>
-        AguardarElementos(nomeElemento, listaEstrategias)[0];
+    public IWebElement Localizar(
+        string nomeElemento, IReadOnlyList<EstrategiaLocalizacao> listaEstrategias, ISearchContext? raiz = null) =>
+        AguardarElementos(nomeElemento, listaEstrategias, raiz ?? navegador)[0];
 
     /// <summary>
     /// Aguarda o primeiro elemento e, se houver menos que a quantidade desejada, rola até o último
@@ -20,7 +21,7 @@ public class LocalizadorElemento(IWebDriver navegador, ILogger logger, TimeSpan 
     public IReadOnlyList<IWebElement> LocalizarVarios(
         string nomeElemento, IReadOnlyList<EstrategiaLocalizacao> listaEstrategias, int quantidadeDesejada)
     {
-        var listaElementos = AguardarElementos(nomeElemento, listaEstrategias);
+        var listaElementos = AguardarElementos(nomeElemento, listaEstrategias, navegador);
 
         while (listaElementos.Count < quantidadeDesejada)
         {
@@ -59,13 +60,37 @@ public class LocalizadorElemento(IWebDriver navegador, ILogger logger, TimeSpan 
     public void RolarAteElemento(IWebElement elemento) =>
         ((IJavaScriptExecutor)navegador).ExecuteScript("arguments[0].scrollIntoView({block: 'center'});", elemento);
 
-    public void AguardarDesaparecer(IWebElement elemento)
+    public void Clicar(IWebElement elemento)
+    {
+        RolarAteElemento(elemento);
+
+        try
+        {
+            elemento.Click();
+        }
+        catch (ElementClickInterceptedException)
+        {
+            logger.Warning("Clique interceptado; usando clique via JavaScript");
+            ((IJavaScriptExecutor)navegador).ExecuteScript("arguments[0].click();", elemento);
+        }
+    }
+
+    /// <summary>Espera explícita por uma condição; devolve false se o tempo máximo acabar.</summary>
+    public bool Aguardar(Func<bool> condicao)
     {
         try
         {
-            CriarEspera().Until(_ => ElementoSumiu(elemento));
+            return CriarEspera().Until(_ => condicao());
         }
         catch (WebDriverTimeoutException)
+        {
+            return false;
+        }
+    }
+
+    public void AguardarDesaparecer(IWebElement elemento)
+    {
+        if (!Aguardar(() => ElementoSumiu(elemento)))
         {
             logger.Warning("Elemento continuou visível após {Segundos:0}s", tempoMaximoEspera.TotalSeconds);
         }
@@ -90,11 +115,12 @@ public class LocalizadorElemento(IWebDriver navegador, ILogger logger, TimeSpan 
         return espera;
     }
 
-    private IReadOnlyList<IWebElement> AguardarElementos(string nomeElemento, IReadOnlyList<EstrategiaLocalizacao> listaEstrategias)
+    private IReadOnlyList<IWebElement> AguardarElementos(
+        string nomeElemento, IReadOnlyList<EstrategiaLocalizacao> listaEstrategias, ISearchContext raiz)
     {
         try
         {
-            var resultado = CriarEspera().Until(_ => BuscarEmCascata(listaEstrategias, navegador))!;
+            var resultado = CriarEspera().Until(_ => BuscarEmCascata(listaEstrategias, raiz))!;
             logger.Information("Elemento '{Elemento}' localizado pela estratégia: {Estrategia}", nomeElemento, resultado.Estrategia.Descricao);
             return resultado.ListaElementos;
         }
