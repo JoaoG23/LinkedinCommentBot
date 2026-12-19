@@ -18,7 +18,7 @@ public class ContextoPipeline
 
     public required int LimitePosts { get; init; }
 
-    public required string MensagemComentario { get; init; }
+    public required ClienteGemini ClienteIa { get; init; }
 
     public List<PostLinkedin> ListaPostsEncontrados { get; set; } = [];
 }

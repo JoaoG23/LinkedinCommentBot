@@ -31,14 +31,14 @@ public class EtapaPublicarComentario : IEtapaPipeline
 
     public async Task ExecutarAsync(ContextoPipeline contexto)
     {
-        var registroPosts = new RegistroPostsComentados(Path.Combine(AppContext.BaseDirectory, "dados", "posts-comentados.txt"));
+        var registroPosts = new RegistroPostsComentados(RegistroPostsComentados.CaminhoPadrao);
         var quantidadeComentados = 0;
 
         foreach (var post in contexto.ListaPostsEncontrados.Take(contexto.LimitePosts))
         {
-            if (string.IsNullOrWhiteSpace(post.TextoPost) || registroPosts.JaComentado(post.TextoPost))
+            if (string.IsNullOrWhiteSpace(post.TextoPost) || post.ComentarioGerado is null || registroPosts.JaComentado(post.TextoPost))
             {
-                contexto.Logger.Information("Post ignorado (sem texto ou já comentado)");
+                contexto.Logger.Information("Post ignorado (sem texto, sem comentário gerado ou já comentado)");
                 continue;
             }
 
@@ -47,7 +47,7 @@ public class EtapaPublicarComentario : IEtapaPipeline
                 await PausaHumana.AguardarAsync();
             }
 
-            if (TentarComentar(contexto, registroPosts, post.TextoPost))
+            if (TentarComentar(contexto, registroPosts, post.TextoPost, post.ComentarioGerado))
             {
                 quantidadeComentados++;
             }
@@ -57,17 +57,18 @@ public class EtapaPublicarComentario : IEtapaPipeline
     }
 
     // Falha em um post não interrompe os demais.
-    private bool TentarComentar(ContextoPipeline contexto, RegistroPostsComentados registroPosts, string textoPost)
+    private bool TentarComentar(
+        ContextoPipeline contexto, RegistroPostsComentados registroPosts, string textoPost, string comentario)
     {
         try
         {
             RetryComBackoff.Executar("abrir comentário", contexto.Logger, () => AbrirCaixaComentario(contexto, textoPost));
-            RetryComBackoff.Executar("digitar comentário", contexto.Logger, () => DigitarComentario(contexto, textoPost));
+            RetryComBackoff.Executar("digitar comentário", contexto.Logger, () => DigitarComentario(contexto, textoPost, comentario));
             EnviarComentario(contexto, textoPost);
 
             // Registra logo após o envio: na dúvida, é melhor não comentar do que comentar duas vezes.
             registroPosts.Registrar(textoPost);
-            ConfirmarEnvio(contexto, textoPost);
+            ConfirmarEnvio(contexto, textoPost, comentario);
             return true;
         }
         catch (Exception excecao) when (excecao is ElementoNaoEncontradoException or WebDriverException)
@@ -85,7 +86,7 @@ public class EtapaPublicarComentario : IEtapaPipeline
         contexto.Localizador.Clicar(botaoAbrirComentario);
     }
 
-    private static void DigitarComentario(ContextoPipeline contexto, string textoPost)
+    private static void DigitarComentario(ContextoPipeline contexto, string textoPost, string comentario)
     {
         var editorComentario = ObterEditorComentario(contexto, textoPost);
         contexto.Localizador.Clicar(editorComentario);
@@ -93,7 +94,7 @@ public class EtapaPublicarComentario : IEtapaPipeline
         // Limpa antes de digitar para uma nova tentativa não duplicar o texto.
         editorComentario.SendKeys(Keys.Control + "a");
         editorComentario.SendKeys(Keys.Delete);
-        editorComentario.SendKeys(contexto.MensagemComentario);
+        editorComentario.SendKeys(comentario);
         contexto.Logger.Information("Comentário digitado");
     }
 
@@ -132,12 +133,12 @@ public class EtapaPublicarComentario : IEtapaPipeline
             $"Botão enviar comentário não alcançado com {MaximoTabsAteBotaoEnviar} Tabs. URL atual: {contexto.Navegador.Url}");
     }
 
-    private static void ConfirmarEnvio(ContextoPipeline contexto, string textoPost)
+    private static void ConfirmarEnvio(ContextoPipeline contexto, string textoPost, string comentario)
     {
         var comentarioEnviado = contexto.Localizador.Aguardar(() =>
             contexto.Localizador
                 .BuscarTodos("editor de comentário", ListaEstrategiasEditorComentario, ObterContainerPost(contexto, textoPost))
-                .All(editor => !editor.Text.Contains(contexto.MensagemComentario, StringComparison.Ordinal)));
+                .All(editor => !editor.Text.Contains(comentario, StringComparison.Ordinal)));
 
         if (comentarioEnviado)
         {

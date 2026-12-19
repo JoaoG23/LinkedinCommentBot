@@ -9,7 +9,8 @@ await using var logger = ConfiguracaoLog.CriarLogger();
 const string ChaveConfiguracaoEmail = "Linkedin:Email";
 const string ChaveConfiguracaoSenha = "Linkedin:Senha";
 const string ChaveConfiguracaoLimitePosts = "Linkedin:LimitePosts";
-const string ChaveConfiguracaoMensagemComentario = "Linkedin:MensagemComentario";
+const string ChaveConfiguracaoApiIa = "ApiKeyGoogleStudio";
+const string ChaveConfiguracaoModelosIa = "ModelosIa";
 var tempoMaximoEspera = TimeSpan.FromSeconds(15);
 
 try
@@ -29,7 +30,10 @@ try
         throw new InvalidOperationException($"Configuração {ChaveConfiguracaoLimitePosts} deve ser um número inteiro maior que zero.");
     }
 
-    var mensagemComentario = ObterConfiguracaoObrigatoria(configuracao, ChaveConfiguracaoMensagemComentario);
+    var chaveApiIa = ObterConfiguracaoObrigatoria(configuracao, ChaveConfiguracaoApiIa);
+    var listaModelosIa = ObterConfiguracaoObrigatoria(configuracao, ChaveConfiguracaoModelosIa)
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    using var clienteIa = new ClienteGemini(chaveApiIa, listaModelosIa, logger);
 
     var opcoesNavegador = new ChromeOptions();
     opcoesNavegador.AddArgument("--start-maximized");
@@ -43,12 +47,13 @@ try
         EmailLinkedin = emailLinkedin,
         SenhaLinkedin = senhaLinkedin,
         LimitePosts = limitePosts,
-        MensagemComentario = mensagemComentario
+        ClienteIa = clienteIa
     };
 
     var executor = new ExecutorPipeline([
         new EtapaLogin(),
         new EtapaBuscarPosts(),
+        new EtapaGerarComentario(),
         new EtapaCurtirPost(),
         new EtapaPublicarComentario(),
         new EtapaEncerrarNavegador()
