@@ -49,6 +49,7 @@ try
     var executor = new ExecutorPipeline([
         new EtapaLogin(),
         new EtapaBuscarPosts(),
+        new EtapaCurtirPost(),
         new EtapaPublicarComentario(),
         new EtapaEncerrarNavegador()
     ]);

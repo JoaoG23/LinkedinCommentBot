@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using LinkedinCommentBot.Core;
-using LinkedinCommentBot.Core.Models;
 using OpenQA.Selenium;
 using static LinkedinCommentBot.Pipes.SeletoresFeed;
 
@@ -9,14 +8,7 @@ namespace LinkedinCommentBot.Pipes;
 public class EtapaPublicarComentario : IEtapaPipeline
 {
     private const int MaximoTabsAteBotaoEnviar = 10;
-    private const int PausaMinimaMilissegundos = 3000;
-    private const int PausaMaximaMilissegundos = 8000;
     private const string PadraoTextoBotaoEnviar = @"^\s*(comentar|comment|publicar|post)\s*$";
-
-    private static readonly EstrategiaLocalizacao[] ListaEstrategiasContainerPost =
-    [
-        new("role = listitem", ["role"], new Regex(@"^listitem$", OpcoesRegex))
-    ];
 
     private static readonly EstrategiaLocalizacao[] ListaEstrategiasBotaoAbrirComentario =
     [
@@ -52,8 +44,7 @@ public class EtapaPublicarComentario : IEtapaPipeline
 
             if (quantidadeComentados > 0)
             {
-                // Pausa aleatória apenas para simular ritmo humano.
-                await Task.Delay(Random.Shared.Next(PausaMinimaMilissegundos, PausaMaximaMilissegundos));
+                await PausaHumana.AguardarAsync();
             }
 
             if (TentarComentar(contexto, registroPosts, post.TextoPost))
@@ -160,18 +151,4 @@ public class EtapaPublicarComentario : IEtapaPipeline
 
     private static IWebElement ObterEditorComentario(ContextoPipeline contexto, string textoPost) =>
         contexto.Localizador.Localizar("editor de comentário", ListaEstrategiasEditorComentario, ObterContainerPost(contexto, textoPost));
-
-    // Re-localizado a cada uso, pelo texto do post: o feed re-renderiza e reordena os elementos.
-    private static IWebElement ObterContainerPost(ContextoPipeline contexto, string textoPost) =>
-        contexto.Localizador
-            .BuscarTodos("container do post", ListaEstrategiasContainerPost, contexto.Navegador)
-            .FirstOrDefault(container => ContemTextoDoPost(contexto, container, textoPost))
-        ?? throw new ElementoNaoEncontradoException($"Post não está mais no feed. URL atual: {contexto.Navegador.Url}");
-
-    private static bool ContemTextoDoPost(ContextoPipeline contexto, IWebElement container, string textoPost) =>
-        contexto.Localizador
-            .BuscarTodos("texto do post", ListaEstrategiasTextoPost, container)
-            .Select(caixaTexto => PostLinkedin.NormalizarTexto(caixaTexto.Text))
-            // StartsWith: o post pode voltar recolhido ("… mais") após um re-render.
-            .Any(textoCaixa => textoCaixa.Length > 0 && textoPost.StartsWith(textoCaixa, StringComparison.Ordinal));
 }
