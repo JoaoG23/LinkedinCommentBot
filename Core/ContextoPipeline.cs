@@ -10,5 +10,9 @@ public class ContextoPipeline
 
     public required ILogger Logger { get; init; }
 
+    public required LocalizadorElemento Localizador { get; init; }
+
+    public required string EmailLinkedin { get; init; }
+
     public List<PostLinkedin> ListaPostsEncontrados { get; set; } = [];
 }

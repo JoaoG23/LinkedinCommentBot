@@ -5,13 +5,28 @@ using OpenQA.Selenium.Chrome;
 
 await using var logger = ConfiguracaoLog.CriarLogger();
 
+const string VariavelAmbienteEmail = "LINKEDIN_EMAIL";
+var tempoMaximoEspera = TimeSpan.FromSeconds(15);
+
 try
 {
+    var emailLinkedin = Environment.GetEnvironmentVariable(VariavelAmbienteEmail);
+    if (string.IsNullOrWhiteSpace(emailLinkedin))
+    {
+        throw new InvalidOperationException($"Variável de ambiente {VariavelAmbienteEmail} não definida.");
+    }
+
     var opcoesNavegador = new ChromeOptions();
     opcoesNavegador.AddArgument("--start-maximized");
 
     using IWebDriver navegador = new ChromeDriver(opcoesNavegador);
-    var contexto = new ContextoPipeline { Navegador = navegador, Logger = logger };
+    var contexto = new ContextoPipeline
+    {
+        Navegador = navegador,
+        Logger = logger,
+        Localizador = new LocalizadorElemento(navegador, logger, tempoMaximoEspera),
+        EmailLinkedin = emailLinkedin
+    };
 
     var executor = new ExecutorPipeline([
         new EtapaLogin()
