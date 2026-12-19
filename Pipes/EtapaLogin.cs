@@ -6,6 +6,7 @@ namespace LinkedinCommentBot.Pipes;
 public class EtapaLogin : IEtapaPipeline
 {
     private const string UrlLoginLinkedin = "https://www.linkedin.com/login";
+    private const string PadraoTextoBotaoEntrar = @"^\s*(entrar|sign\s?in|log\s?in)\s*$";
     private const RegexOptions OpcoesRegex = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
 
     // Da mais estável para a mais frágil. Não depende da tag nem de classes/ids gerados.
@@ -25,6 +26,13 @@ public class EtapaLogin : IEtapaPipeline
         new("aria-label/placeholder de senha", ["aria-label", "placeholder"], new Regex(@"senha|passw(or)?d", OpcoesRegex))
     ];
 
+    private static readonly EstrategiaLocalizacao[] ListaEstrategiasBotaoEntrar =
+    [
+        new("aria-label = entrar/sign in", ["aria-label"], new Regex(PadraoTextoBotaoEntrar, OpcoesRegex)),
+        new("texto visível = entrar/sign in", [EstrategiaLocalizacao.AtributoTextoVisivel], new Regex(PadraoTextoBotaoEntrar, OpcoesRegex)),
+        new("value = entrar/sign in", ["value"], new Regex(PadraoTextoBotaoEntrar, OpcoesRegex))
+    ];
+
     public string Nome => nameof(EtapaLogin);
 
     public Task ExecutarAsync(ContextoPipeline contexto)
@@ -41,6 +49,10 @@ public class EtapaLogin : IEtapaPipeline
         campoSenha.Clear();
         campoSenha.SendKeys(contexto.SenhaLinkedin);
         contexto.Logger.Information("Campo de senha preenchido");
+
+        var botaoEntrar = contexto.Localizador.Localizar("botão entrar", ListaEstrategiasBotaoEntrar);
+        botaoEntrar.Click();
+        contexto.Logger.Information("Botão entrar clicado");
 
         return Task.CompletedTask;
     }

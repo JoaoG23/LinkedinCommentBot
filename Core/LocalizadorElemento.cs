@@ -6,6 +6,8 @@ namespace LinkedinCommentBot.Core;
 
 public class LocalizadorElemento(IWebDriver navegador, ILogger logger, TimeSpan tempoMaximoEspera)
 {
+    private const string SeletorElementosClicaveis = "button, a, [role='button'], [type='submit'], [type='button']";
+
     public IWebElement Localizar(string nomeElemento, IReadOnlyList<EstrategiaLocalizacao> listaEstrategias)
     {
         var espera = new WebDriverWait(navegador, tempoMaximoEspera);
@@ -42,15 +44,20 @@ public class LocalizadorElemento(IWebDriver navegador, ILogger logger, TimeSpan 
         return null;
     }
 
+    private static string ObterValorComparado(IWebElement candidato, string atributo, bool usaTextoVisivel) =>
+        (usaTextoVisivel ? candidato.Text : candidato.GetAttribute(atributo)) ?? string.Empty;
+
     private IWebElement? BuscarPorEstrategia(EstrategiaLocalizacao estrategia)
     {
         foreach (var atributo in estrategia.ListaAtributos)
         {
-            var listaCandidatos = navegador.FindElements(By.CssSelector($"*[{atributo}]"));
+            var usaTextoVisivel = atributo == EstrategiaLocalizacao.AtributoTextoVisivel;
+            var seletorCandidatos = usaTextoVisivel ? SeletorElementosClicaveis : $"*[{atributo}]";
+            var listaCandidatos = navegador.FindElements(By.CssSelector(seletorCandidatos));
             var elementoEncontrado = listaCandidatos.FirstOrDefault(candidato =>
                 candidato.Displayed
                 && candidato.Enabled
-                && estrategia.Padrao.IsMatch(candidato.GetAttribute(atributo) ?? string.Empty));
+                && estrategia.Padrao.IsMatch(ObterValorComparado(candidato, atributo, usaTextoVisivel)));
 
             if (elementoEncontrado is not null)
             {
