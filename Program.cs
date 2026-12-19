@@ -1,20 +1,26 @@
 using LinkedinCommentBot.Core;
 using LinkedinCommentBot.Pipes;
 using OpenQA.Selenium;
+using Microsoft.Extensions.Configuration;
 using OpenQA.Selenium.Chrome;
 
 await using var logger = ConfiguracaoLog.CriarLogger();
 
-const string VariavelAmbienteEmail = "LINKEDIN_EMAIL";
+const string ChaveConfiguracaoEmail = "Linkedin:Email";
+const string ChaveConfiguracaoSenha = "Linkedin:Senha";
 var tempoMaximoEspera = TimeSpan.FromSeconds(15);
 
 try
 {
-    var emailLinkedin = Environment.GetEnvironmentVariable(VariavelAmbienteEmail);
-    if (string.IsNullOrWhiteSpace(emailLinkedin))
-    {
-        throw new InvalidOperationException($"Variável de ambiente {VariavelAmbienteEmail} não definida.");
-    }
+    var configuracao = new ConfigurationBuilder()
+        .SetBasePath(AppContext.BaseDirectory)
+        .AddJsonFile("appsettings.json", optional: true)
+        .AddJsonFile("appsettings.Development.json", optional: true)
+        .AddEnvironmentVariables()
+        .Build();
+
+    var emailLinkedin = ObterConfiguracaoObrigatoria(configuracao, ChaveConfiguracaoEmail);
+    var senhaLinkedin = ObterConfiguracaoObrigatoria(configuracao, ChaveConfiguracaoSenha);
 
     var opcoesNavegador = new ChromeOptions();
     opcoesNavegador.AddArgument("--start-maximized");
@@ -25,7 +31,8 @@ try
         Navegador = navegador,
         Logger = logger,
         Localizador = new LocalizadorElemento(navegador, logger, tempoMaximoEspera),
-        EmailLinkedin = emailLinkedin
+        EmailLinkedin = emailLinkedin,
+        SenhaLinkedin = senhaLinkedin
     };
 
     var executor = new ExecutorPipeline([
@@ -43,4 +50,17 @@ catch (Exception excecao)
 {
     logger.Fatal(excecao, "Execução encerrada por erro não tratado");
     Environment.ExitCode = 1;
+}
+
+static string ObterConfiguracaoObrigatoria(IConfiguration configuracao, string chave)
+{
+    var valorConfiguracao = configuracao[chave];
+    if (string.IsNullOrWhiteSpace(valorConfiguracao))
+    {
+        var variavelAmbiente = chave.Replace(":", "__");
+        throw new InvalidOperationException(
+            $"Configuração {chave} não definida (appsettings.Development.json ou variável de ambiente {variavelAmbiente}).");
+    }
+
+    return valorConfiguracao;
 }

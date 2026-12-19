@@ -17,6 +17,14 @@ public class EtapaLogin : IEtapaPipeline
         new("aria-label/placeholder de e-mail ou telefone", ["aria-label", "placeholder"], new Regex(@"e-?mail|telefone|phone", OpcoesRegex))
     ];
 
+    private static readonly EstrategiaLocalizacao[] ListaEstrategiasCampoSenha =
+    [
+        new("type = password", ["type"], new Regex(@"^password$", OpcoesRegex)),
+        new("autocomplete = current-password", ["autocomplete"], new Regex(@"password", OpcoesRegex)),
+        new("name = session_password/password", ["name"], new Regex(@"session_password|passw(or)?d", OpcoesRegex)),
+        new("aria-label/placeholder de senha", ["aria-label", "placeholder"], new Regex(@"senha|passw(or)?d", OpcoesRegex))
+    ];
+
     public string Nome => nameof(EtapaLogin);
 
     public Task ExecutarAsync(ContextoPipeline contexto)
@@ -28,6 +36,11 @@ public class EtapaLogin : IEtapaPipeline
         campoEmail.Clear();
         campoEmail.SendKeys(contexto.EmailLinkedin);
         contexto.Logger.Information("Campo de e-mail preenchido");
+
+        var campoSenha = contexto.Localizador.Localizar("campo de senha", ListaEstrategiasCampoSenha);
+        campoSenha.Clear();
+        campoSenha.SendKeys(contexto.SenhaLinkedin);
+        contexto.Logger.Information("Campo de senha preenchido");
 
         return Task.CompletedTask;
     }
