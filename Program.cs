@@ -44,14 +44,12 @@ try
 
     var executor = new ExecutorPipeline([
         new EtapaLogin(),
-        new EtapaBuscarPosts()
-        // new EtapaPublicarComentario()
+        new EtapaBuscarPosts(),
+        // new EtapaPublicarComentario(),
+        new EtapaEncerrarNavegador()
     ]);
 
     await executor.ExecutarAsync(contexto);
-
-    logger.Information("Título da página: {Titulo}", navegador.Title);
-    Console.ReadLine();
 }
 catch (Exception excecao)
 {

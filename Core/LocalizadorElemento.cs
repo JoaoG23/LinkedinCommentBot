@@ -146,10 +146,7 @@ public class LocalizadorElemento(IWebDriver navegador, ILogger logger, TimeSpan 
             var seletorCandidatos = usaTextoVisivel ? SeletorElementosClicaveis : $"*[{atributo}]";
 
             var listaEncontrados = raiz.FindElements(By.CssSelector(seletorCandidatos))
-                .Where(candidato =>
-                    candidato.Displayed
-                    && candidato.Enabled
-                    && estrategia.Padrao.IsMatch(ObterValorComparado(candidato, atributo, usaTextoVisivel)))
+                .Where(candidato => CandidatoCorresponde(candidato, estrategia, atributo, usaTextoVisivel))
                 .ToList();
 
             if (listaEncontrados.Count > 0)
@@ -159,6 +156,21 @@ public class LocalizadorElemento(IWebDriver navegador, ILogger logger, TimeSpan 
         }
 
         return [];
+    }
+
+    private static bool CandidatoCorresponde(IWebElement candidato, EstrategiaLocalizacao estrategia, string atributo, bool usaTextoVisivel)
+    {
+        try
+        {
+            return candidato.Displayed
+                && candidato.Enabled
+                && estrategia.Padrao.IsMatch(ObterValorComparado(candidato, atributo, usaTextoVisivel));
+        }
+        catch (StaleElementReferenceException)
+        {
+            // Re-render da página removeu o candidato durante a varredura: descarta; a próxima varredura (polling) reencontra.
+            return false;
+        }
     }
 
     private static string ObterValorComparado(IWebElement candidato, string atributo, bool usaTextoVisivel) =>
