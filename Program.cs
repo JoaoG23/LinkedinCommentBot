@@ -3,19 +3,29 @@ using LinkedinCommentBot.Pipes;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Chrome;
 
-var opcoesNavegador = new ChromeOptions();
-opcoesNavegador.AddArgument("--start-maximized");
+await using var logger = ConfiguracaoLog.CriarLogger();
 
-using IWebDriver navegador = new ChromeDriver(opcoesNavegador);
-var contexto = new ContextoPipeline { Navegador = navegador };
+try
+{
+    var opcoesNavegador = new ChromeOptions();
+    opcoesNavegador.AddArgument("--start-maximized");
 
-var executor = new ExecutorPipeline([
-    new EtapaLogin()
-    // new EtapaBuscarPosts(),
-    // new EtapaPublicarComentario()
-]);
+    using IWebDriver navegador = new ChromeDriver(opcoesNavegador);
+    var contexto = new ContextoPipeline { Navegador = navegador, Logger = logger };
 
-await executor.ExecutarAsync(contexto);
+    var executor = new ExecutorPipeline([
+        new EtapaLogin()
+        // new EtapaBuscarPosts(),
+        // new EtapaPublicarComentario()
+    ]);
 
-Console.WriteLine(navegador.Title);
-Console.ReadLine();
+    await executor.ExecutarAsync(contexto);
+
+    logger.Information("Título da página: {Titulo}", navegador.Title);
+    Console.ReadLine();
+}
+catch (Exception excecao)
+{
+    logger.Fatal(excecao, "Execução encerrada por erro não tratado");
+    Environment.ExitCode = 1;
+}

@@ -10,7 +10,9 @@ public class EtapaLogin : IEtapaPipeline
 
     public Task ExecutarAsync(ContextoPipeline contexto)
     {
+        contexto.Logger.Information("Navegando para {Url}", UrlLoginLinkedin);
         contexto.Navegador.Navigate().GoToUrl(UrlLoginLinkedin);
+        
         return Task.CompletedTask;
     }
 }
