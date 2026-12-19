@@ -8,6 +8,7 @@ await using var logger = ConfiguracaoLog.CriarLogger();
 
 const string ChaveConfiguracaoEmail = "Linkedin:Email";
 const string ChaveConfiguracaoSenha = "Linkedin:Senha";
+const string ChaveConfiguracaoLimitePosts = "Linkedin:LimitePosts";
 var tempoMaximoEspera = TimeSpan.FromSeconds(15);
 
 try
@@ -21,6 +22,11 @@ try
 
     var emailLinkedin = ObterConfiguracaoObrigatoria(configuracao, ChaveConfiguracaoEmail);
     var senhaLinkedin = ObterConfiguracaoObrigatoria(configuracao, ChaveConfiguracaoSenha);
+    var textoLimitePosts = ObterConfiguracaoObrigatoria(configuracao, ChaveConfiguracaoLimitePosts);
+    if (!int.TryParse(textoLimitePosts, out var limitePosts) || limitePosts <= 0)
+    {
+        throw new InvalidOperationException($"Configuração {ChaveConfiguracaoLimitePosts} deve ser um número inteiro maior que zero.");
+    }
 
     var opcoesNavegador = new ChromeOptions();
     opcoesNavegador.AddArgument("--start-maximized");
@@ -32,12 +38,13 @@ try
         Logger = logger,
         Localizador = new LocalizadorElemento(navegador, logger, tempoMaximoEspera),
         EmailLinkedin = emailLinkedin,
-        SenhaLinkedin = senhaLinkedin
+        SenhaLinkedin = senhaLinkedin,
+        LimitePosts = limitePosts
     };
 
     var executor = new ExecutorPipeline([
-        new EtapaLogin()
-        // new EtapaBuscarPosts(),
+        new EtapaLogin(),
+        new EtapaBuscarPosts()
         // new EtapaPublicarComentario()
     ]);
 

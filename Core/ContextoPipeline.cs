@@ -16,5 +16,7 @@ public class ContextoPipeline
 
     public required string SenhaLinkedin { get; init; }
 
+    public required int LimitePosts { get; init; }
+
     public List<PostLinkedin> ListaPostsEncontrados { get; set; } = [];
 }

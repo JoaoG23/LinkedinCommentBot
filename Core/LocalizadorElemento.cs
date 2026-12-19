@@ -8,14 +8,95 @@ public class LocalizadorElemento(IWebDriver navegador, ILogger logger, TimeSpan 
 {
     private const string SeletorElementosClicaveis = "button, a, [role='button'], [type='submit'], [type='button']";
 
-    public IWebElement Localizar(string nomeElemento, IReadOnlyList<EstrategiaLocalizacao> listaEstrategias)
+    private sealed record ResultadoBusca(IReadOnlyList<IWebElement> ListaElementos, EstrategiaLocalizacao Estrategia);
+
+    public IWebElement Localizar(string nomeElemento, IReadOnlyList<EstrategiaLocalizacao> listaEstrategias) =>
+        AguardarElementos(nomeElemento, listaEstrategias)[0];
+
+    /// <summary>
+    /// Aguarda o primeiro elemento e, se houver menos que a quantidade desejada, rola até o último
+    /// para carregar mais (listas com carregamento sob demanda). Se parar de carregar, devolve o que achou.
+    /// </summary>
+    public IReadOnlyList<IWebElement> LocalizarVarios(
+        string nomeElemento, IReadOnlyList<EstrategiaLocalizacao> listaEstrategias, int quantidadeDesejada)
+    {
+        var listaElementos = AguardarElementos(nomeElemento, listaEstrategias);
+
+        while (listaElementos.Count < quantidadeDesejada)
+        {
+            var quantidadeAnterior = listaElementos.Count;
+            RolarAteElemento(listaElementos[^1]);
+
+            var listaAtualizada = AguardarMaisElementos(listaEstrategias, quantidadeAnterior);
+            if (listaAtualizada is null)
+            {
+                logger.Warning(
+                    "'{Elemento}': encontrados apenas {Quantidade} de {QuantidadeDesejada} desejados; nada novo carregou em {Segundos:0}s",
+                    nomeElemento, quantidadeAnterior, quantidadeDesejada, tempoMaximoEspera.TotalSeconds);
+                break;
+            }
+
+            listaElementos = listaAtualizada;
+        }
+
+        return listaElementos;
+    }
+
+    /// <summary>Busca imediata (sem espera) dentro de uma raiz; devolve lista vazia se não achar.</summary>
+    public IReadOnlyList<IWebElement> BuscarTodos(
+        string nomeElemento, IReadOnlyList<EstrategiaLocalizacao> listaEstrategias, ISearchContext raiz)
+    {
+        var resultado = BuscarEmCascata(listaEstrategias, raiz);
+        if (resultado is null)
+        {
+            return [];
+        }
+
+        logger.Information("Elemento '{Elemento}' localizado pela estratégia: {Estrategia}", nomeElemento, resultado.Estrategia.Descricao);
+        return resultado.ListaElementos;
+    }
+
+    public void RolarAteElemento(IWebElement elemento) =>
+        ((IJavaScriptExecutor)navegador).ExecuteScript("arguments[0].scrollIntoView({block: 'center'});", elemento);
+
+    public void AguardarDesaparecer(IWebElement elemento)
+    {
+        try
+        {
+            CriarEspera().Until(_ => ElementoSumiu(elemento));
+        }
+        catch (WebDriverTimeoutException)
+        {
+            logger.Warning("Elemento continuou visível após {Segundos:0}s", tempoMaximoEspera.TotalSeconds);
+        }
+    }
+
+    private static bool ElementoSumiu(IWebElement elemento)
+    {
+        try
+        {
+            return !elemento.Displayed;
+        }
+        catch (StaleElementReferenceException)
+        {
+            return true;
+        }
+    }
+
+    private WebDriverWait CriarEspera()
     {
         var espera = new WebDriverWait(navegador, tempoMaximoEspera);
         espera.IgnoreExceptionTypes(typeof(StaleElementReferenceException));
+        return espera;
+    }
 
+    private IReadOnlyList<IWebElement> AguardarElementos(string nomeElemento, IReadOnlyList<EstrategiaLocalizacao> listaEstrategias)
+    {
         try
         {
-            return espera.Until(_ => TentarEstrategiasEmCascata(nomeElemento, listaEstrategias))!;
+            var resultado = CriarEspera().Until(_ => BuscarEmCascata(listaEstrategias, navegador))!;
+            logger.Information("Elemento '{Elemento}' localizado pela estratégia: {Estrategia}", nomeElemento, resultado.Estrategia.Descricao);
+            return resultado.ListaElementos;
         }
         catch (WebDriverTimeoutException excecaoTimeout)
         {
@@ -27,44 +108,59 @@ public class LocalizadorElemento(IWebDriver navegador, ILogger logger, TimeSpan 
         }
     }
 
-    private IWebElement? TentarEstrategiasEmCascata(string nomeElemento, IReadOnlyList<EstrategiaLocalizacao> listaEstrategias)
+    private IReadOnlyList<IWebElement>? AguardarMaisElementos(IReadOnlyList<EstrategiaLocalizacao> listaEstrategias, int quantidadeAnterior)
+    {
+        try
+        {
+            return CriarEspera().Until(_ =>
+            {
+                var resultado = BuscarEmCascata(listaEstrategias, navegador);
+                return resultado?.ListaElementos.Count > quantidadeAnterior ? resultado.ListaElementos : null;
+            });
+        }
+        catch (WebDriverTimeoutException)
+        {
+            return null;
+        }
+    }
+
+    private ResultadoBusca? BuscarEmCascata(IReadOnlyList<EstrategiaLocalizacao> listaEstrategias, ISearchContext raiz)
     {
         foreach (var estrategia in listaEstrategias)
         {
-            var elementoEncontrado = BuscarPorEstrategia(estrategia);
-            if (elementoEncontrado is null)
+            var listaElementos = BuscarPorEstrategia(estrategia, raiz);
+            if (listaElementos.Count > 0)
             {
-                continue;
+                return new ResultadoBusca(listaElementos, estrategia);
             }
-
-            logger.Information("Elemento '{Elemento}' localizado pela estratégia: {Estrategia}", nomeElemento, estrategia.Descricao);
-            return elementoEncontrado;
         }
 
         return null;
     }
 
-    private static string ObterValorComparado(IWebElement candidato, string atributo, bool usaTextoVisivel) =>
-        (usaTextoVisivel ? candidato.Text : candidato.GetAttribute(atributo)) ?? string.Empty;
-
-    private IWebElement? BuscarPorEstrategia(EstrategiaLocalizacao estrategia)
+    private static IReadOnlyList<IWebElement> BuscarPorEstrategia(EstrategiaLocalizacao estrategia, ISearchContext raiz)
     {
         foreach (var atributo in estrategia.ListaAtributos)
         {
             var usaTextoVisivel = atributo == EstrategiaLocalizacao.AtributoTextoVisivel;
             var seletorCandidatos = usaTextoVisivel ? SeletorElementosClicaveis : $"*[{atributo}]";
-            var listaCandidatos = navegador.FindElements(By.CssSelector(seletorCandidatos));
-            var elementoEncontrado = listaCandidatos.FirstOrDefault(candidato =>
-                candidato.Displayed
-                && candidato.Enabled
-                && estrategia.Padrao.IsMatch(ObterValorComparado(candidato, atributo, usaTextoVisivel)));
 
-            if (elementoEncontrado is not null)
+            var listaEncontrados = raiz.FindElements(By.CssSelector(seletorCandidatos))
+                .Where(candidato =>
+                    candidato.Displayed
+                    && candidato.Enabled
+                    && estrategia.Padrao.IsMatch(ObterValorComparado(candidato, atributo, usaTextoVisivel)))
+                .ToList();
+
+            if (listaEncontrados.Count > 0)
             {
-                return elementoEncontrado;
+                return listaEncontrados;
             }
         }
 
-        return null;
+        return [];
     }
+
+    private static string ObterValorComparado(IWebElement candidato, string atributo, bool usaTextoVisivel) =>
+        (usaTextoVisivel ? candidato.Text : candidato.GetAttribute(atributo)) ?? string.Empty;
 }
