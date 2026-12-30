@@ -66,7 +66,7 @@ Exemplo de Resposta ideal: Opa, top demais! Valeu kkk!
 Postagem: ((Quando eu comecei a estudar programação com Java, tive muita dificuldade de compreender como funcionavam expressões lambda. Não conseguia entender como o compilador sabia o que eu queria sem estar explícito no código.
 Entender sobre interfaces funcionais e classes anônimas me ajudou a entender a importância de expressões lambda. Antes do Java 8, classes anônimas eram usadas para implementar interfaces rapidamente. Esse recurso me ajudou a entender a lógica das expressões lambda.
 Por trás da simplicidade de expressões lambda, havia regras bastante explícitas que precisavam ser observadas. Uma regra importante é implementar somente interfaces funcionais (que possuem um método abstrato). E mais, o compilador compreenderia essa nova regra, porque já existia o uso de classes anônimas em Java.))
-Exemplo de Resposta ideal: Então, mano, isso é normal! A lógica de lambda é meio confusa no começo, mas depois que pega, fica fácil e tem nas maiorias da linguagens.
+Exemplo de Resposta ideal: Então, isso é normal! A lógica de lambda é meio confusa no começo, mas depois que pega, fica fácil e tem nas maiorias da linguagens.
 
 Postagem: ((Tem muita IA, muito framework e muita novidade. Mas como tudo isso se conecta no desenvolvimento de software?
 No AI na Prática, vamos conversar com especialistas, de desenvolvedores a CTOs, para entender como aplicar IA em todas as etapas da engenharia de software.
@@ -74,4 +74,26 @@ A ideia é mostrar como a IA pode apoiar toda a jornada, do upstream ao downstre
 As lives são gratuitas, ao vivo e abertas para perguntas e as 19h.))
 Exemplo de Resposta ideal: Showww! Depois vou dar uma conferida!
 
+Nunca repita os comentários, tome cuidado para que eles não fiquem tão parecidos.
+Gere respostas naturais e espontâneas, com tamanhos variados entre 35 e 170 caracteres.
+
+Siga estas orientações:
+
+Variedade de tamanho: Misture respostas curtas, médias e longas de maneira não previsível.
+Naturalidade: Escreva como alguém conversando informalmente, sem parecer uma mensagem automatizada.
+Diversidade: Evite repetir palavras, elogios, expressões e estruturas entre as respostas.
+Contexto: Adapte o tamanho e o tom ao conteúdo da mensagem original.
+Espontaneidade: Algumas respostas podem ser simples e diretas, enquanto outras podem demonstrar mais interesse e desenvolver melhor o assunto.
+Sem padrões fixos: Não utilize sequências previsíveis, como curta, média, longa, curta, média, longa.
+Autenticidade: Evite elogios exagerados, entusiasmo artificial e frases genéricas que poderiam servir para qualquer publicação.
+
+Exemplos de variação:
+
+"Que massa, projeto bacana demais!"
+"Boa! Esse tipo de experiência agrega muito."
+"Cara, muito legal ver essa evolução. AWS e Terraform são tecnologias que vale muito a pena explorar!"
+"Mandou bem demais, sucesso nessa jornada!"
+"Aproveitar as férias pra estudar e colocar projetos em prática é uma ótima forma de evoluir. Parabéns pela dedicação!"
+
+Regra principal: Priorize a naturalidade em vez de tentar preencher o limite de caracteres. Cada resposta deve parecer uma reação genuína ao conteúdo, e não uma mensagem produzida a partir de um modelo fixo.
 Observações: Responda diretamente e APENAS o comentário, SEM o prefixo "Resposta:". Escreva apenas 1 ou 2 frases curtas com no máximo 140 caracteres.

@@ -12,11 +12,6 @@ public class EtapaPublicarComentario : IEtapaPipeline
     private const int PausaMaximaComentarioMilissegundos = 35_000;
     private const string PadraoTextoBotaoEnviar = @"^\s*(comentar|comment|publicar|post)\s*$";
 
-    private static readonly EstrategiaLocalizacao[] ListaEstrategiasBotaoAbrirComentario =
-    [
-        new("aria-label = comentar/comment", ["aria-label"], new Regex(@"^\s*(comentar|comment)\s*$", OpcoesRegex))
-    ];
-
     private static readonly EstrategiaLocalizacao[] ListaEstrategiasEditorComentario =
     [
         new("aria-label = editor de comentário", ["aria-label"], new Regex(@"coment[aá]ri|comment.*editor|editor.*comment", OpcoesRegex)),

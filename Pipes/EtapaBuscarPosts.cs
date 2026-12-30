@@ -22,7 +22,15 @@ public class EtapaBuscarPosts : IEtapaPipeline
 
         var listaCaixasTexto = contexto.Localizador.LocalizarVarios("texto dos posts", ListaEstrategiasTextoPost, contexto.LimitePosts);
 
-        contexto.ListaPostsEncontrados = listaCaixasTexto
+        // Filtra antes de ler: expandir o "… mais" re-renderiza o feed e invalidaria a verificação dos seguintes.
+        var listaTextosPrincipais = listaCaixasTexto.Where(caixaTexto => EhTextoPrincipalDoPost(contexto, caixaTexto)).ToList();
+        var quantidadeDescartada = listaCaixasTexto.Count - listaTextosPrincipais.Count;
+        if (quantidadeDescartada > 0)
+        {
+            contexto.Logger.Information("{Quantidade} texto(s) ignorado(s) por serem comentários de prévia, não posts", quantidadeDescartada);
+        }
+
+        contexto.ListaPostsEncontrados = listaTextosPrincipais
             .Take(contexto.LimitePosts)
             .Select((caixaTexto, indice) => LerPost(contexto, caixaTexto, indice + 1))
             .ToList();
